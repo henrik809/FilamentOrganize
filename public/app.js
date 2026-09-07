@@ -2,10 +2,12 @@ const AMS_SLOT_COUNT = 4;
 
 const materialScreen = document.getElementById('materialScreen');
 const spoolScreen = document.getElementById('spoolScreen');
+const archivedScreen = document.getElementById('archivedScreen');
 const amsScreen = document.getElementById('amsScreen');
 const addScreen = document.getElementById('addScreen');
 const materialGrid = document.getElementById('materialGrid');
 const spoolList = document.getElementById('spoolList');
+const archivedList = document.getElementById('archivedList');
 const amsSlots = document.getElementById('amsSlots');
 const pageTitle = document.getElementById('pageTitle');
 const backBtn = document.getElementById('backBtn');
@@ -42,6 +44,7 @@ let addReturnMaterial = null;
 function hideAllScreens() {
   materialScreen.hidden = true;
   spoolScreen.hidden = true;
+  archivedScreen.hidden = true;
   amsScreen.hidden = true;
   addScreen.hidden = true;
 }
@@ -74,6 +77,16 @@ function showAmsScreen() {
   addBtn.hidden = false;
   amsScreen.hidden = false;
   loadAmsSlots();
+}
+
+function showArchivedScreen() {
+  currentMaterial = null;
+  hideAllScreens();
+  pageTitle.textContent = 'Archived';
+  backBtn.hidden = false;
+  addBtn.hidden = true;
+  archivedScreen.hidden = false;
+  loadArchivedSpools();
 }
 
 function showAddScreen() {
@@ -127,6 +140,47 @@ function loadMaterials() {
   `;
   amsTile.addEventListener('click', showAmsScreen);
   materialGrid.appendChild(amsTile);
+
+  const { archived } = queryOne("SELECT COUNT(*) AS archived FROM spools WHERE status = 'archived'");
+  const archivedTile = document.createElement('button');
+  archivedTile.className = 'material-tile';
+  archivedTile.innerHTML = `
+    <div class="name">Archived</div>
+    <div class="count">${archived} spool${archived === 1 ? '' : 's'}</div>
+  `;
+  archivedTile.addEventListener('click', showArchivedScreen);
+  materialGrid.appendChild(archivedTile);
+}
+
+function loadArchivedSpools() {
+  const spools = queryAll(`
+    SELECT s.id, s.current_weight_g, s.net_weight_new_g, s.spool_weight_empty_g,
+           f.brand, f.material, f.color_name, f.color_hex
+    FROM spools s
+    JOIN filaments f ON f.id = s.filament_id
+    WHERE s.status = 'archived'
+    ORDER BY f.material, f.color_name
+  `);
+  archivedList.innerHTML = '';
+  if (spools.length === 0) {
+    archivedList.innerHTML = '<p class="empty-state">No archived spools.</p>';
+    return;
+  }
+  for (const s of spools) {
+    const pct = Math.round(((s.current_weight_g - s.spool_weight_empty_g) / s.net_weight_new_g) * 100);
+    const row = document.createElement('button');
+    row.className = 'spool-row';
+    row.innerHTML = `
+      <span class="swatch" style="background:${s.color_hex || '#ccc'}"></span>
+      <span class="info">
+        <span class="color-name">${s.color_name}</span><br />
+        <span class="brand">${s.brand} &middot; ${s.material}</span>
+      </span>
+      <span class="remaining">${pct}%</span>
+    `;
+    row.addEventListener('click', () => openSpoolCard(s.id));
+    archivedList.appendChild(row);
+  }
 }
 
 function loadSpools(material) {
@@ -322,6 +376,7 @@ async function handleDeleteSpool() {
 function refreshCurrentScreen() {
   if (!materialScreen.hidden) return loadMaterials();
   if (!spoolScreen.hidden) return loadSpools(currentMaterial);
+  if (!archivedScreen.hidden) return loadArchivedSpools();
   if (!amsScreen.hidden) return loadAmsSlots();
 }
 
