@@ -488,3 +488,7 @@ netWeightInput.addEventListener('input', updateCurrentWeightPlaceholder);
 addForm.addEventListener('submit', handleAddSubmit);
 
 initDB().then(showMaterialScreen);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
