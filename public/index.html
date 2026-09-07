@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Filament.organize</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button id="backBtn" class="back-btn" hidden>&larr;</button>
+    <h1 id="pageTitle">Materials</h1>
+    <button id="addBtn" class="add-btn">+</button>
+  </header>
+
+  <main id="materialScreen" class="screen">
+    <div id="materialGrid" class="grid"></div>
+  </main>
+
+  <main id="spoolScreen" class="screen" hidden>
+    <div id="spoolList" class="spool-list"></div>
+  </main>
+
+  <main id="amsScreen" class="screen" hidden>
+    <div id="amsSlots" class="ams-slots"></div>
+  </main>
+
+  <main id="addScreen" class="screen" hidden>
+    <form id="addForm">
+      <div class="form-section">
+        <div class="toggle-group">
+          <button type="button" id="existingFilamentToggle" class="toggle-btn active">Existing filament</button>
+          <button type="button" id="newFilamentToggle" class="toggle-btn">New filament</button>
+        </div>
+
+        <div id="existingFilamentFields" class="form-group">
+          <label for="filamentSelect">Filament</label>
+          <select id="filamentSelect"></select>
+        </div>
+
+        <div id="newFilamentFields" class="form-group" hidden>
+          <label for="brandInput">Brand</label>
+          <input id="brandInput" type="text" placeholder="e.g. Prusament" />
+
+          <label for="materialInput">Material</label>
+          <input id="materialInput" type="text" list="materialOptions" placeholder="e.g. PLA" />
+          <datalist id="materialOptions"></datalist>
+
+          <label for="colorNameInput">Color name</label>
+          <input id="colorNameInput" type="text" placeholder="e.g. Galaxy Black" />
+
+          <label for="colorHexInput">Color swatch</label>
+          <input id="colorHexInput" type="color" value="#cccccc" />
+
+          <label for="diameterInput">Diameter (mm)</label>
+          <input id="diameterInput" type="number" step="0.01" value="1.75" />
+
+          <label for="purchaseUrlInput">Buy-again link</label>
+          <input id="purchaseUrlInput" type="url" placeholder="https://..." />
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Spool details</h2>
+
+        <label for="tareInput">Empty spool weight (g)</label>
+        <input id="tareInput" type="number" step="1" required />
+
+        <label for="netWeightInput">Net filament weight when new (g)</label>
+        <input id="netWeightInput" type="number" step="1" value="1000" required />
+
+        <label for="currentWeightInput">Current weight (g)</label>
+        <input id="currentWeightInput" type="number" step="1" />
+
+        <label for="statusSelect">Status</label>
+        <select id="statusSelect">
+          <option value="sealed">Sealed</option>
+          <option value="in_use">In use</option>
+          <option value="empty">Empty</option>
+          <option value="archived">Archived</option>
+        </select>
+
+        <label for="locationInput">Location</label>
+        <input id="locationInput" type="text" placeholder="e.g. Dry box A" />
+
+        <label for="vendorInput">Vendor</label>
+        <input id="vendorInput" type="text" placeholder="e.g. Amazon" />
+
+        <label for="priceInput">Price</label>
+        <input id="priceInput" type="number" step="0.01" />
+
+        <label for="purchaseDateInput">Purchase date</label>
+        <input id="purchaseDateInput" type="date" />
+      </div>
+
+      <p id="formError" class="form-error" hidden></p>
+
+      <button type="submit" class="submit-btn">Add spool</button>
+    </form>
+  </main>
+
+  <div id="overlay" class="overlay" hidden></div>
+  <section id="spoolCard" class="card" hidden>
+    <div class="card-handle"></div>
+    <div class="card-content"></div>
+  </section>
+
+  <script src="vendor/sql.js/sql-wasm.js"></script>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
