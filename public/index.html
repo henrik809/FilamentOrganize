@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Filament.organize</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button id="backBtn" class="back-btn" hidden>&larr;</button>
+    <h1 id="pageTitle">Materials</h1>
+  </header>
+
+  <main id="materialScreen" class="screen">
+    <div id="materialGrid" class="grid"></div>
+  </main>
+
+  <main id="spoolScreen" class="screen" hidden>
+    <div id="spoolList" class="spool-list"></div>
+  </main>
+
+  <div id="overlay" class="overlay" hidden></div>
+  <section id="spoolCard" class="card" hidden>
+    <div class="card-handle"></div>
+    <div class="card-content"></div>
+  </section>
+
+  <script src="vendor/sql.js/sql-wasm.js"></script>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

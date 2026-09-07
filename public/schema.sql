@@ -1,6 +1,6 @@
--- Filament.orginize database schema (SQLite)
+-- Filament.organize database schema (SQLite)
 
-CREATE TABLE filaments (
+CREATE TABLE IF NOT EXISTS filaments (
     id              INTEGER PRIMARY KEY,
     brand           TEXT NOT NULL,
     material        TEXT NOT NULL,          -- e.g. PLA, PETG, ABS, TPU, ASA, Nylon, PC
@@ -16,7 +16,7 @@ CREATE TABLE filaments (
     notes           TEXT
 );
 
-CREATE TABLE spools (
+CREATE TABLE IF NOT EXISTS spools (
     id                    INTEGER PRIMARY KEY,
     filament_id           INTEGER NOT NULL REFERENCES filaments(id),
     spool_weight_empty_g  REAL NOT NULL,     -- tare weight of empty spool
@@ -31,6 +31,6 @@ CREATE TABLE spools (
                               CHECK (status IN ('sealed', 'in_use', 'empty', 'archived'))
 );
 
-CREATE INDEX idx_filaments_material ON filaments(material);
-CREATE INDEX idx_spools_filament_id ON spools(filament_id);
-CREATE INDEX idx_spools_status ON spools(status);
+CREATE INDEX IF NOT EXISTS idx_filaments_material ON filaments(material);
+CREATE INDEX IF NOT EXISTS idx_spools_filament_id ON spools(filament_id);
+CREATE INDEX IF NOT EXISTS idx_spools_status ON spools(status);
