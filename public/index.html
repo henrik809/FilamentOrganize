@@ -15,6 +15,12 @@
 
   <main id="materialScreen" class="screen">
     <div id="materialGrid" class="grid"></div>
+    <div class="data-actions">
+      <button type="button" id="exportBtn" class="text-btn">Export data</button>
+      <button type="button" id="importBtn" class="text-btn">Import data</button>
+      <input type="file" id="importFileInput" accept="application/json" hidden />
+    </div>
+    <p id="dataMessage" class="data-message" hidden></p>
   </main>
 
   <main id="spoolScreen" class="screen" hidden>
