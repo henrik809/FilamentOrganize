@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS spools (
     opened_date           TEXT,              -- ISO 8601 date
     location              TEXT,
     status                TEXT NOT NULL DEFAULT 'sealed'
-                              CHECK (status IN ('sealed', 'in_use', 'empty', 'archived'))
+                              CHECK (status IN ('sealed', 'in_use', 'empty', 'archived')),
+    ams_slot              INTEGER            -- 1-4 if currently loaded into the AMS unit, NULL otherwise
 );
 
 CREATE INDEX IF NOT EXISTS idx_filaments_material ON filaments(material);
