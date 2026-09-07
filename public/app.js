@@ -163,8 +163,11 @@ function loadSpools(material) {
   }
 }
 
-function openSpoolCard(spoolId) {
-  const s = queryOne(
+let currentSpoolId = null;
+let deleteConfirming = false;
+
+function getSpoolDetail(spoolId) {
+  return queryOne(
     `
     SELECT s.*, f.brand, f.material, f.color_name, f.color_hex,
            f.diameter_mm, f.purchase_url
@@ -174,6 +177,25 @@ function openSpoolCard(spoolId) {
   `,
     [spoolId]
   );
+}
+
+function openSpoolCard(spoolId) {
+  currentSpoolId = spoolId;
+  deleteConfirming = false;
+  renderSpoolCardView();
+  overlay.hidden = false;
+  spoolCard.hidden = false;
+}
+
+function closeSpoolCard() {
+  overlay.hidden = true;
+  spoolCard.hidden = true;
+  currentSpoolId = null;
+  deleteConfirming = false;
+}
+
+function renderSpoolCardView() {
+  const s = getSpoolDetail(currentSpoolId);
   const content = spoolCard.querySelector('.card-content');
   const remainingG = s.current_weight_g - s.spool_weight_empty_g;
   const pct = Math.round((remainingG / s.net_weight_new_g) * 100);
@@ -187,15 +209,120 @@ function openSpoolCard(spoolId) {
       ${s.ams_slot ? `<dt>AMS</dt><dd>Slot ${s.ams_slot}</dd>` : ''}
       ${s.location ? `<dt>Location</dt><dd>${s.location}</dd>` : ''}
     </dl>
-    ${s.purchase_url ? `<a class="buy-link" href="${s.purchase_url}" target="_blank" rel="noopener">Buy again</a>` : ''}
+    <div class="card-actions">
+      ${s.purchase_url ? `<a class="buy-link" href="${s.purchase_url}" target="_blank" rel="noopener">Buy again</a>` : ''}
+      <button type="button" id="editSpoolBtn" class="edit-link">Edit / Weigh in</button>
+    </div>
   `;
-  overlay.hidden = false;
-  spoolCard.hidden = false;
+  document.getElementById('editSpoolBtn').addEventListener('click', renderSpoolCardEdit);
 }
 
-function closeSpoolCard() {
-  overlay.hidden = true;
-  spoolCard.hidden = true;
+function renderSpoolCardEdit() {
+  const s = getSpoolDetail(currentSpoolId);
+  const content = spoolCard.querySelector('.card-content');
+  content.innerHTML = `
+    <div class="swatch-lg" style="background:${s.color_hex || '#ccc'}"></div>
+    <h2>${s.color_name}</h2>
+    <div class="brand-line">${s.brand} &middot; ${s.material}</div>
+    <form id="editSpoolForm" class="edit-form">
+      <label for="editCurrentWeight">Current weight (g)</label>
+      <input id="editCurrentWeight" type="number" step="1" value="${s.current_weight_g}" required />
+
+      <label for="editStatus">Status</label>
+      <select id="editStatus">
+        <option value="sealed" ${s.status === 'sealed' ? 'selected' : ''}>Sealed</option>
+        <option value="in_use" ${s.status === 'in_use' ? 'selected' : ''}>In use</option>
+        <option value="empty" ${s.status === 'empty' ? 'selected' : ''}>Empty</option>
+        <option value="archived" ${s.status === 'archived' ? 'selected' : ''}>Archived</option>
+      </select>
+
+      <label for="editLocation">Location</label>
+      <input id="editLocation" type="text" value="${s.location || ''}" />
+
+      <label for="editVendor">Vendor</label>
+      <input id="editVendor" type="text" value="${s.vendor || ''}" />
+
+      <label for="editPrice">Price</label>
+      <input id="editPrice" type="number" step="0.01" value="${s.price ?? ''}" />
+
+      <label for="editPurchaseDate">Purchase date</label>
+      <input id="editPurchaseDate" type="date" value="${s.purchase_date || ''}" />
+
+      <label for="editTare">Empty spool weight (g)</label>
+      <input id="editTare" type="number" step="1" value="${s.spool_weight_empty_g}" required />
+
+      <label for="editNetWeight">Net filament weight when new (g)</label>
+      <input id="editNetWeight" type="number" step="1" value="${s.net_weight_new_g}" required />
+
+      <div class="edit-actions">
+        <button type="submit" class="submit-btn">Save</button>
+        <button type="button" id="cancelEditBtn" class="cancel-btn">Cancel</button>
+      </div>
+    </form>
+    <div class="delete-zone">
+      ${
+        deleteConfirming
+          ? `<span class="delete-warning">Delete this spool permanently?</span>
+             <button type="button" id="confirmDeleteBtn" class="delete-btn">Yes, delete</button>
+             <button type="button" id="cancelDeleteBtn" class="cancel-btn">Cancel</button>`
+          : `<button type="button" id="deleteSpoolBtn" class="delete-btn">Delete spool</button>`
+      }
+    </div>
+  `;
+  document.getElementById('editSpoolForm').addEventListener('submit', handleEditSpoolSubmit);
+  document.getElementById('cancelEditBtn').addEventListener('click', renderSpoolCardView);
+  if (deleteConfirming) {
+    document.getElementById('confirmDeleteBtn').addEventListener('click', handleDeleteSpool);
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      deleteConfirming = false;
+      renderSpoolCardEdit();
+    });
+  } else {
+    document.getElementById('deleteSpoolBtn').addEventListener('click', () => {
+      deleteConfirming = true;
+      renderSpoolCardEdit();
+    });
+  }
+}
+
+async function handleEditSpoolSubmit(e) {
+  e.preventDefault();
+  const currentWeight = parseFloat(document.getElementById('editCurrentWeight').value);
+  const tare = parseFloat(document.getElementById('editTare').value);
+  const netWeight = parseFloat(document.getElementById('editNetWeight').value);
+  if (!Number.isFinite(currentWeight) || !Number.isFinite(tare) || !Number.isFinite(netWeight)) return;
+
+  run(
+    `UPDATE spools SET current_weight_g = ?, status = ?, location = ?, vendor = ?, price = ?, purchase_date = ?, spool_weight_empty_g = ?, net_weight_new_g = ?
+     WHERE id = ?`,
+    [
+      currentWeight,
+      document.getElementById('editStatus').value,
+      document.getElementById('editLocation').value.trim() || null,
+      document.getElementById('editVendor').value.trim() || null,
+      document.getElementById('editPrice').value ? parseFloat(document.getElementById('editPrice').value) : null,
+      document.getElementById('editPurchaseDate').value || null,
+      tare,
+      netWeight,
+      currentSpoolId,
+    ]
+  );
+  await persist();
+  closeSpoolCard();
+  refreshCurrentScreen();
+}
+
+async function handleDeleteSpool() {
+  run('DELETE FROM spools WHERE id = ?', [currentSpoolId]);
+  await persist();
+  closeSpoolCard();
+  refreshCurrentScreen();
+}
+
+function refreshCurrentScreen() {
+  if (!materialScreen.hidden) return loadMaterials();
+  if (!spoolScreen.hidden) return loadSpools(currentMaterial);
+  if (!amsScreen.hidden) return loadAmsSlots();
 }
 
 function loadAmsSlots() {
