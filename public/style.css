@@ -196,6 +196,31 @@ body {
   margin-right: 6px;
 }
 
+.data-actions {
+  margin-top: 32px;
+  display: flex;
+  gap: 20px;
+}
+
+.text-btn {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.data-message {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
 .empty-state {
   color: var(--muted);
   padding: 40px 0;

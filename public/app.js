@@ -14,6 +14,10 @@ const backBtn = document.getElementById('backBtn');
 const addBtn = document.getElementById('addBtn');
 const overlay = document.getElementById('overlay');
 const spoolCard = document.getElementById('spoolCard');
+const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const importFileInput = document.getElementById('importFileInput');
+const dataMessage = document.getElementById('dataMessage');
 
 const addForm = document.getElementById('addForm');
 const existingFilamentToggle = document.getElementById('existingFilamentToggle');
@@ -56,6 +60,7 @@ function showMaterialScreen() {
   backBtn.hidden = true;
   addBtn.hidden = false;
   materialScreen.hidden = false;
+  clearDataMessage();
   loadMaterials();
 }
 
@@ -380,6 +385,88 @@ function refreshCurrentScreen() {
   if (!amsScreen.hidden) return loadAmsSlots();
 }
 
+let pendingImport = null;
+
+function showDataMessage(html) {
+  dataMessage.innerHTML = html;
+  dataMessage.hidden = false;
+}
+
+function clearDataMessage() {
+  dataMessage.hidden = true;
+  dataMessage.innerHTML = '';
+  pendingImport = null;
+}
+
+function handleExport() {
+  const payload = {
+    format: 'filament-organize-export',
+    version: 1,
+    exported_at: new Date().toISOString(),
+    filaments: queryAll('SELECT * FROM filaments ORDER BY id'),
+    spools: queryAll('SELECT * FROM spools ORDER BY id'),
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `filament-organize-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function handleImportFileChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  let payload;
+  try {
+    payload = JSON.parse(await file.text());
+  } catch {
+    return showDataMessage('<span class="delete-warning">That file isn\'t valid JSON.</span>');
+  }
+  if (!Array.isArray(payload.filaments) || !Array.isArray(payload.spools)) {
+    return showDataMessage('<span class="delete-warning">That doesn\'t look like a Filament.organize export.</span>');
+  }
+
+  pendingImport = payload;
+  showDataMessage(`
+    <span class="delete-warning">Import ${payload.filaments.length} filaments and ${payload.spools.length} spools? This replaces all current data.</span>
+    <button type="button" id="confirmImportBtn" class="delete-btn">Yes, import</button>
+    <button type="button" id="cancelImportBtn" class="cancel-btn">Cancel</button>
+  `);
+  document.getElementById('confirmImportBtn').addEventListener('click', applyImport);
+  document.getElementById('cancelImportBtn').addEventListener('click', clearDataMessage);
+}
+
+async function applyImport() {
+  const { filaments, spools } = pendingImport;
+
+  run('DELETE FROM spools');
+  run('DELETE FROM filaments');
+
+  for (const f of filaments) {
+    run(
+      `INSERT INTO filaments (id, brand, material, color_name, color_hex, diameter_mm, density_g_cm3, nozzle_temp_min, nozzle_temp_max, bed_temp_min, bed_temp_max, purchase_url, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [f.id, f.brand, f.material, f.color_name, f.color_hex ?? null, f.diameter_mm, f.density_g_cm3 ?? null, f.nozzle_temp_min ?? null, f.nozzle_temp_max ?? null, f.bed_temp_min ?? null, f.bed_temp_max ?? null, f.purchase_url ?? null, f.notes ?? null]
+    );
+  }
+  for (const s of spools) {
+    run(
+      `INSERT INTO spools (id, filament_id, spool_weight_empty_g, net_weight_new_g, current_weight_g, purchase_date, price, vendor, opened_date, location, status, ams_slot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [s.id, s.filament_id, s.spool_weight_empty_g, s.net_weight_new_g, s.current_weight_g, s.purchase_date ?? null, s.price ?? null, s.vendor ?? null, s.opened_date ?? null, s.location ?? null, s.status, s.ams_slot ?? null]
+    );
+  }
+
+  await persist();
+  clearDataMessage();
+  showMaterialScreen();
+}
+
 function loadAmsSlots() {
   const available = queryAll(`
     SELECT s.id, s.ams_slot, f.brand, f.material, f.color_name, f.color_hex
@@ -536,6 +623,12 @@ async function handleAddSubmit(e) {
 backBtn.addEventListener('click', handleBack);
 addBtn.addEventListener('click', showAddScreen);
 overlay.addEventListener('click', closeSpoolCard);
+exportBtn.addEventListener('click', handleExport);
+importBtn.addEventListener('click', () => {
+  importFileInput.value = '';
+  importFileInput.click();
+});
+importFileInput.addEventListener('change', handleImportFileChange);
 existingFilamentToggle.addEventListener('click', () => setFilamentMode('existing'));
 newFilamentToggle.addEventListener('click', () => setFilamentMode('new'));
 tareInput.addEventListener('input', updateCurrentWeightPlaceholder);
