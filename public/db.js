@@ -71,9 +71,9 @@ function seedSampleData() {
   );
 
   const spools = [
-    { filament_id: filamentIds[0], spool_weight_empty_g: 250, net_weight_new_g: 1000, current_weight_g: 1180, purchase_date: '2026-06-01', price: 24.99, vendor: 'Prusa3D', location: 'Dry box A', status: 'in_use', ams_slot: 1 },
+    { filament_id: filamentIds[0], spool_weight_empty_g: 250, net_weight_new_g: 1000, current_weight_g: 1180, purchase_date: '2026-06-01', price: 24.99, vendor: 'Prusa3D', location: 'Dry Box', status: 'in_use', ams_slot: 1 },
     { filament_id: filamentIds[1], spool_weight_empty_g: 200, net_weight_new_g: 1000, current_weight_g: 1200, purchase_date: '2026-07-15', price: 18.99, vendor: 'Amazon', location: 'Shelf 1', status: 'sealed', ams_slot: null },
-    { filament_id: filamentIds[2], spool_weight_empty_g: 250, net_weight_new_g: 1000, current_weight_g: 620, purchase_date: '2026-05-20', price: 27.99, vendor: 'Polymaker', location: 'Dry box A', status: 'in_use', ams_slot: 2 },
+    { filament_id: filamentIds[2], spool_weight_empty_g: 250, net_weight_new_g: 1000, current_weight_g: 620, purchase_date: '2026-05-20', price: 27.99, vendor: 'Polymaker', location: 'Dry Box', status: 'in_use', ams_slot: 2 },
     { filament_id: filamentIds[3], spool_weight_empty_g: 220, net_weight_new_g: 1000, current_weight_g: 220, purchase_date: '2026-03-10', price: 21.99, vendor: 'Overture', location: 'Shelf 2', status: 'empty', ams_slot: null },
   ];
 

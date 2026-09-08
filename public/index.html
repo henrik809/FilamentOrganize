@@ -25,6 +25,10 @@
     <div id="amsSlots" class="ams-slots"></div>
   </main>
 
+  <main id="dryBoxScreen" class="screen" hidden>
+    <div id="dryBoxList" class="spool-list"></div>
+  </main>
+
   <main id="addScreen" class="screen" hidden>
     <form id="addForm">
       <div class="form-section">
@@ -81,7 +85,8 @@
         </select>
 
         <label for="locationInput">Location</label>
-        <input id="locationInput" type="text" placeholder="e.g. Dry box A" />
+        <input id="locationInput" type="text" list="locationOptions" placeholder="e.g. Dry Box" />
+        <datalist id="locationOptions"></datalist>
 
         <label for="vendorInput">Vendor</label>
         <input id="vendorInput" type="text" placeholder="e.g. Amazon" />

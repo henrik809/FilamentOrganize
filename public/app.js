@@ -1,12 +1,15 @@
 const AMS_SLOT_COUNT = 4;
+const DRY_BOX_LOCATION = 'Dry Box';
 
 const materialScreen = document.getElementById('materialScreen');
 const spoolScreen = document.getElementById('spoolScreen');
 const amsScreen = document.getElementById('amsScreen');
+const dryBoxScreen = document.getElementById('dryBoxScreen');
 const addScreen = document.getElementById('addScreen');
 const materialGrid = document.getElementById('materialGrid');
 const spoolList = document.getElementById('spoolList');
 const amsSlots = document.getElementById('amsSlots');
+const dryBoxList = document.getElementById('dryBoxList');
 const pageTitle = document.getElementById('pageTitle');
 const backBtn = document.getElementById('backBtn');
 const addBtn = document.getElementById('addBtn');
@@ -20,6 +23,7 @@ const existingFilamentFields = document.getElementById('existingFilamentFields')
 const newFilamentFields = document.getElementById('newFilamentFields');
 const filamentSelect = document.getElementById('filamentSelect');
 const materialOptions = document.getElementById('materialOptions');
+const locationOptions = document.getElementById('locationOptions');
 const brandInput = document.getElementById('brandInput');
 const materialInput = document.getElementById('materialInput');
 const colorNameInput = document.getElementById('colorNameInput');
@@ -43,6 +47,7 @@ function hideAllScreens() {
   materialScreen.hidden = true;
   spoolScreen.hidden = true;
   amsScreen.hidden = true;
+  dryBoxScreen.hidden = true;
   addScreen.hidden = true;
 }
 
@@ -74,6 +79,16 @@ function showAmsScreen() {
   addBtn.hidden = false;
   amsScreen.hidden = false;
   loadAmsSlots();
+}
+
+function showDryBoxScreen() {
+  currentMaterial = null;
+  hideAllScreens();
+  pageTitle.textContent = 'Dry Box';
+  backBtn.hidden = false;
+  addBtn.hidden = false;
+  dryBoxScreen.hidden = false;
+  loadDryBoxSpools();
 }
 
 function showAddScreen() {
@@ -127,6 +142,50 @@ function loadMaterials() {
   `;
   amsTile.addEventListener('click', showAmsScreen);
   materialGrid.appendChild(amsTile);
+
+  const { dryBoxCount } = queryOne('SELECT COUNT(*) AS dryBoxCount FROM spools WHERE location = ? AND status != \'archived\'', [DRY_BOX_LOCATION]);
+  const dryBoxTile = document.createElement('button');
+  dryBoxTile.className = 'material-tile';
+  dryBoxTile.innerHTML = `
+    <div class="name">Dry Box</div>
+    <div class="count">${dryBoxCount} spool${dryBoxCount === 1 ? '' : 's'}</div>
+  `;
+  dryBoxTile.addEventListener('click', showDryBoxScreen);
+  materialGrid.appendChild(dryBoxTile);
+}
+
+function loadDryBoxSpools() {
+  const spools = queryAll(
+    `
+    SELECT s.id, s.current_weight_g, s.net_weight_new_g, s.spool_weight_empty_g, s.ams_slot,
+           f.brand, f.material, f.color_name, f.color_hex
+    FROM spools s
+    JOIN filaments f ON f.id = s.filament_id
+    WHERE s.location = ? AND s.status != 'archived'
+    ORDER BY f.material, f.color_name
+  `,
+    [DRY_BOX_LOCATION]
+  );
+  dryBoxList.innerHTML = '';
+  if (spools.length === 0) {
+    dryBoxList.innerHTML = '<p class="empty-state">No spools in the dry box.</p>';
+    return;
+  }
+  for (const s of spools) {
+    const pct = Math.round(((s.current_weight_g - s.spool_weight_empty_g) / s.net_weight_new_g) * 100);
+    const row = document.createElement('button');
+    row.className = 'spool-row';
+    row.innerHTML = `
+      <span class="swatch" style="background:${s.color_hex || '#ccc'}"></span>
+      <span class="info">
+        <span class="color-name">${s.color_name}</span><br />
+        <span class="brand">${s.brand} &middot; ${s.material}</span>
+      </span>
+      <span class="remaining">${s.ams_slot ? `<span class="ams-badge">AMS ${s.ams_slot}</span>` : ''}${pct}%</span>
+    `;
+    row.addEventListener('click', () => openSpoolCard(s.id));
+    dryBoxList.appendChild(row);
+  }
 }
 
 function loadSpools(material) {
@@ -219,6 +278,7 @@ function renderSpoolCardView() {
 
 function renderSpoolCardEdit() {
   const s = getSpoolDetail(currentSpoolId);
+  populateLocationOptions();
   const content = spoolCard.querySelector('.card-content');
   content.innerHTML = `
     <div class="swatch-lg" style="background:${s.color_hex || '#ccc'}"></div>
@@ -237,7 +297,7 @@ function renderSpoolCardEdit() {
       </select>
 
       <label for="editLocation">Location</label>
-      <input id="editLocation" type="text" value="${s.location || ''}" />
+      <input id="editLocation" type="text" list="locationOptions" value="${s.location || ''}" />
 
       <label for="editVendor">Vendor</label>
       <input id="editVendor" type="text" value="${s.vendor || ''}" />
@@ -323,6 +383,7 @@ function refreshCurrentScreen() {
   if (!materialScreen.hidden) return loadMaterials();
   if (!spoolScreen.hidden) return loadSpools(currentMaterial);
   if (!amsScreen.hidden) return loadAmsSlots();
+  if (!dryBoxScreen.hidden) return loadDryBoxSpools();
 }
 
 function loadAmsSlots() {
@@ -398,6 +459,12 @@ function showFormError(message) {
   formError.hidden = false;
 }
 
+function populateLocationOptions() {
+  const existing = queryAll("SELECT DISTINCT location FROM spools WHERE location IS NOT NULL AND location != ''").map((r) => r.location);
+  const options = Array.from(new Set(['Dry Box', ...existing])).sort();
+  locationOptions.innerHTML = options.map((loc) => `<option value="${loc}"></option>`).join('');
+}
+
 function populateAddForm() {
   addForm.reset();
   formError.hidden = true;
@@ -406,6 +473,7 @@ function populateAddForm() {
   netWeightInput.value = '1000';
   statusSelect.value = 'sealed';
   updateCurrentWeightPlaceholder();
+  populateLocationOptions();
 
   const materials = queryAll('SELECT DISTINCT material FROM filaments ORDER BY material');
   materialOptions.innerHTML = materials.map((m) => `<option value="${m.material}"></option>`).join('');
